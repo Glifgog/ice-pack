@@ -64,6 +64,8 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 <style>
 [hidden]{display:none!important}
 section{margin-top:26px}h2{font-size:21px;margin:0 0 8px}
+dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px);padding:20px}dialog::backdrop{background:#0009}dialog button{background:#ff5a1f;color:#0f1c4d;width:100%;margin-top:8px}dialog li{margin-bottom:8px}dialog ul{padding-left:20px}
+#ex{display:grid;grid-template-columns:repeat(4,44px);gap:4px;background:var(--board);padding:8px;border-radius:12px;width:max-content;margin:12px auto}
 </style>
 <section><h2>Daily</h2><p id="stats" style="margin:0"></p><button id="again" style="margin-top:10px" hidden>Replay today (doesn’t count)</button></section>
 <p style="margin:26px 0 0;font-size:13px">We count plays, scores, streaks and state anonymously.</p></main>
