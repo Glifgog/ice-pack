@@ -57,7 +57,7 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 #tray{display:grid;grid-template-columns:repeat(5,42px);justify-content:center;gap:7px 14px;padding:10px 0 8px;user-select:none;-webkit-user-select:none}
 .s{width:42px;height:42px;border-radius:10px;border:2px dashed var(--line);opacity:.95}.s:has(.d){border:0}.s:empty{opacity:.35}
 #toks{display:flex;gap:8px;margin-bottom:10px}.t{flex:1;max-width:100px;padding:0;border-radius:22px;background:#ff5a1f;color:#0f1c4d;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none}.t.used{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);opacity:.75}.t.sel{outline-color:var(--ink)!important}
-.row{display:flex;gap:8px}.row button{flex:1}#acts{gap:6px}#acts button{padding:0 2px}#acts #end.go{background:var(--ice);color:#0f1c4d;box-shadow:inset 0 0 0 3px #1292c9}#acts #end{flex:2;background:#ff5a1f;color:#0f1c4d;font-weight:800}
+#demo #sn,#demo #sp{flex:1.6;background:#ff5a1f;color:#0f1c4d;font-weight:800}.take{outline:4px solid #ff5a1f!important;outline-offset:0;z-index:1}.gh{opacity:.38;box-shadow:none}.demo #msg{min-height:46px}.demo #board .d{touch-action:pan-y}.row{display:flex;gap:8px}.row button{flex:1}#acts{gap:6px}#acts button{padding:0 2px}#acts #end.go{background:var(--ice);color:#0f1c4d;box-shadow:inset 0 0 0 3px #1292c9}#acts #end{flex:2;background:#ff5a1f;color:#0f1c4d;font-weight:800}
 </style>
 <div id="tray" aria-label="Dice not placed yet"></div>
 <style>#next{display:flex;align-items:center;gap:4px;height:26px;margin-bottom:9px;font-size:14px;font-weight:500}#next span{margin-right:4px}#next{gap:3px}#next i{width:25px;height:25px;border-radius:6px;background:#8fa3b8;opacity:.45}#next i.in{background:#fff;opacity:1;box-shadow:0 1px 0 #0004}#next svg{display:block}</style>
@@ -66,6 +66,7 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 <div id="rack" aria-label="Numbers frozen so far"></div>
 <div id="next"></div>
 <div class="row" id="acts"><button id="undo">Undo</button><button id="center">Center</button><button id="clear">Clear</button><button id="hint">Hint</button><button id="end">End round</button></div>
+<div class="row" id="demo" hidden><button id="sx">Close</button><button id="sp">Back</button><button id="sn">Next</button></div>
 <style>
 [hidden]{display:none!important}
 section{margin-top:26px}h2{font-size:21px;margin:0 0 8px}
@@ -89,8 +90,6 @@ dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);max-
 <h3>Daily and practice</h3>
 <p>Everyone gets the same rolls in the <b>daily</b>, and freezing all 10 is always possible. Your first try counts. In <b>practice</b> the rolls are random, you can play as often as you like, and you can ask for hints. After either one, you can step through a 10-dice solution.</p>
 <button id="ok">Play</button></dialog>
-<dialog id="sol" aria-labelledby="sh"><style>#sol{padding:16px;max-height:96vh;overflow:auto}#sol .d{touch-action:auto}#sh{margin:0}#sr{display:flex;align-items:center;gap:4px;min-height:26px;margin:8px 0 10px;font-size:14px;font-weight:500}#sr span{margin-right:4px}#sr i{flex:0 1 25px;min-width:0;aspect-ratio:1;border-radius:6px;background:#fff;box-shadow:0 0 0 1.5px #0f1c4d59}#sr svg{display:block}#sb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:7px;background:var(--board);border-radius:16px}#sb .take{outline:4px solid #ff5a1f;outline-offset:0;z-index:1}#st{min-height:46px;margin:10px 0 8px;font-size:16px;line-height:1.4}#sol .row button{margin-top:0}#sx{background:var(--bg);color:var(--ink)}</style>
-<h2 id="sh" tabindex="-1" autofocus style="outline:0"></h2><div id="sr"></div><div id="sb" role="img"></div><p id="st" role="status"></p><div class="row"><button id="sp">Back</button><button id="sn">Next</button></div><button id="sx">Close</button></dialog>
 <dialog id="hints"><h2>Hints</h2><button data-h="odd">Odd or even tokens?</button><button data-h="best">Can every die be right?</button><button data-h="sol">Show a perfect layout</button><button data-h="" style="background:var(--bg);color:var(--ink)">Close</button></dialog>
 <script>{
 const $=i=>document.getElementById(i),W=8;
@@ -1949,7 +1948,7 @@ const DAYS=`6653263356256131235466231515451326333643231665631321135
 6212435162116212126423614242234511225133653434624233261`.split('\n');
 const SET={6:[1,1,-1,-1,2,-2],4:[1,1,-1,-1],0:[]},nm=t=>(t>0?'+':'−')+Math.abs(t);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-let G,sel=null,note='',sure='';
+let G,sel=null,note='',sure='',demo=null;
 const cfg={nd:10,nt:6,cap:2,show:true,peek:true}; // practice uses the daily's rules
 let S={cur:'daily',daily:null,practice:null},won=store.get('crowd-daily',{}); // won: date -> first score
 const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,today=()=>iso(new Date());
@@ -2017,10 +2016,10 @@ const play=()=>G.phase==='play';
 function joined(){const on=G.dice.filter(d=>d.pos>=0);if(!on.length)return true;const q=[on[0]],s=new Set(q);while(q.length){const a=q.pop();on.forEach(d=>{if(!s.has(d)&&touch(d.pos,a.pos)){s.add(d);q.push(d)}})}return s.size===on.length}
 const T=n=>`${n} token${n===1?'':'s'}`,clock=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
 function fresh(mode,again){
-  const c=mode==='daily'?{nd:10,nt:6,cap:2}:cfg,day=today();
+  demo=null;const c=mode==='daily'?{nd:10,nt:6,cap:2}:cfg,day=today();
   G={mode,day,again:!!again,rolls:mode==='daily'?dayRolls(day):rnd(),dice:Array.from({length:c.nd},()=>({fz:false})),toks:SET[c.nt].slice(),n:c.nd,nt:c.nt,cap:c.cap,round:0,ms:0,hints:0,perfect:0,trail:[],entry:null};S.cur=mode;next()}
 function show(mode){ // switch games without losing either
-  sel=null;note=sure='';S.cur=mode;const g=S[mode];
+  demo=null;  sel=null;note=sure='';S.cur=mode;const g=S[mode];
   if(!g||mode==='daily'&&g.day!==today())fresh(mode);else{G=g;draw()}}
 function next(){
   const w=G.dice.filter(d=>!d.fz).length,roll=G.rolls[G.round].slice(0,w).sort();
@@ -2092,10 +2091,10 @@ function over(){
   if(G.mode==='daily'&&!G.again&&won[G.day]===undefined){won[G.day]=G.dice.length;store.set('crowd-daily',won)}
   tally('finished');draw();scrollTo(0,0)}
 function die(d,i){
-  const c=['d'];if(d.fz)c.push('fz');if(G.phase==='choose'){if(d.lost)c.push('lost');else{c.push('ok');if(d.can)c.push('pick')}}else if(G.phase==='over'||cfg.show&&right(d))c.push('ok');if(sel==='d'+i)c.push('sel');
+  const c=['d'];if(d.fz)c.push('fz');if(G.phase==='choose'){if(d.lost)c.push('lost');else{c.push('ok');if(d.can)c.push('pick')}}else if(G.phase==='over'||cfg.show&&right(d))c.push('ok');if(sel==='d'+i)c.push('sel');if(d.take)c.push('take');
   return`<button class="${c.join(' ')}" data-d="${i}" data-v="${val(d)}" aria-label="${d.fz?'Frozen die':'Die'} showing ${val(d)}${d.use>=0?`, ${nm(G.toks[d.use])} token`:''}${d.pos>=0?`, touching ${count(d)}`:''}${d.lost?', lost':''}">${face(val(d))}${d.use>=0?`<span class="b">${nm(G.toks[d.use])}</span>`:''}</button>`}
 function message(){
-  if(note)return note;const n=G.dice.length;
+  if(demo)return demo.text;if(note)return note;const n=G.dice.length;
   if(G.phase==='over')return n===G.n?`Perfect game! All ${n} dice frozen in ${G.round} rounds.`:`Game over. You froze ${n} of ${G.n} dice in ${G.round} round${G.round===1?'':'s'}.`;
   if(G.phase==='choose'){const l=G.dice.filter(d=>d.lost).length,a=l?`${l} ${l===1?'die':'dice'} lost. `:'Every die was right. ';
     return a+(G.step==='freeze'?sel?`Freeze the ${val(G.dice[+sel.slice(1)])}? It will stay a ${val(G.dice[+sel.slice(1)])} for the rest of the game.`:'Tap the die you want to freeze.':G.step==='drop'?'None of your white dice can be frozen, so tap one to lose.':'No white dice are left.')}
@@ -2104,24 +2103,24 @@ function message(){
 function draw(){
   const at=new Map(G.dice.map((d,i)=>[d.pos,i]));
   const dl=G.mode==='daily',cur=dl&&G.day===today();
-  $('sub').textContent=dl?`${nice(G.day)}${G.again?' replay':''}`:'Practice';$('daily').setAttribute('aria-pressed',dl);$('roll').setAttribute('aria-pressed',!dl);$('daily').disabled=cur;
+  $('sub').textContent=demo?'Solution':dl?`${nice(G.day)}${G.again?' replay':''}`:'Practice';document.body.classList.toggle('demo',!!demo);$('daily').setAttribute('aria-pressed',dl);$('roll').setAttribute('aria-pressed',!dl);$('daily').disabled=cur;
   $('next').innerHTML=coming().length?'<span class="l">Next roll</span>'+coming().map((v,i)=>`<i role="img" class="${i<keeps()?'in':''}" aria-label="${v}${i<keeps()?'':', only if more white dice are right'}">${face(v)}</i>`).join(''):'';
   result();$('again').hidden=!(cur&&G.phase==='over');stats();
-  const pk=G.phase==='choose';$('board').className=pk?`choosing ${G.step==='drop'?'dropping':'freezing'}${sel?' picked':''}`:G.phase==='over'?'done':'';const fv=pk&&sel&&G.step==='freeze'?val(G.dice[+sel.slice(1)]):0;
+  const pk=G.phase==='choose';$('board').className=pk?`choosing ${G.step==='drop'?'dropping':'freezing'}${sel?' picked':''}`:G.phase==='over'?'done':'';const fv=pk&&sel&&G.step==='freeze'?val(G.dice[+sel.slice(1)]):demo?demo.take.v:0;
   $('board').innerHTML=Array.from({length:W*W},(_,c)=>at.has(c)?`<div class="c" data-c="${c}">${die(G.dice[at.get(c)],at.get(c))}</div>`:`<button class="c" data-c="${c}" tabindex="${sel?0:-1}" aria-label="Row ${(c/W|0)+1}, column ${c%W+1}, empty"></button>`).join('');
-  $('tray').innerHTML=G.dice.map((d,i)=>`<div class="s" data-tray>${d.pos<0?die(d,i):''}</div>`).join('');
+  $('tray').innerHTML=G.dice.map((d,i)=>`<div class="s" data-tray>${d.pos<0?die(d,i):demo&&!d.fz?`<span class="d gh" role="img" aria-label="Rolled ${d.v}">${face(d.v)}</span>`:''}</div>`).join('');
   $('toks').innerHTML=G.toks.map((t,i)=>{const u=G.dice.some(d=>d.use===i);return`<button class="t${u?' used':''}${sel==='t'+i?' sel':''}" data-t="${i}" aria-label="${nm(t)} token${u?', in use, tap to take back':''}">${nm(t)}</button>`}).join('')||'<span style="line-height:44px;font-size:15px">No tokens left</span>';
   $('rack').innerHTML='<span class="l">Frozen</span>'+[1,2,3,4,5,6].map(v=>{const k=nfz(v);return`<div class="${k>=G.cap?'full':''}" aria-label="${v}: ${k} frozen">${v}${G.cap<9?Array.from({length:G.cap},(_,j)=>`<i class="${j<k?'on':j===k&&v===fv?'soon':''}"></i>`).join(''):k?`<span style="color:var(--fz)">×${k}</span>`:''}</div>`}).join('');
   $('msg').textContent=message();
   const p=play();$('undo').disabled=!p||!G.hist.length;$('hint').disabled=!p;$('hint').hidden=G.mode==='daily';$('clear').disabled=$('center').disabled=!p||G.dice.every(d=>d.pos<0);
   const ch=G.phase==='choose';$('end').textContent=!ch?'End round':G.step==='freeze'?fv?`Freeze ${fv}`:'Pick a die':G.step==='drop'?'Lose it':'Finish';
-  $('end').className=fv?'go':'';
+  $('end').className=fv?'go':'';if(demo)$('daily').disabled=false;
   $('end').disabled=G.phase==='over'||p&&G.dice.every(d=>d.pos<0)||ch&&G.step!=='none'&&!sel;
   $('roll').textContent=dl?'Practice':sure==='new'?'Sure?':'New game';
   $('lim').textContent=G.cap>9?'':`You can freeze each number at most ${G.cap===2?'twice':'three times'}. If none of your dice can be frozen, you lose a white one instead.`;$('nxr').hidden=!dl&&!cfg.peek;document.querySelector('.yl').hidden=!cfg.show;
-  S[G.mode]=G;store.set('crowd-game3',S)}
+  if(!demo){S[G.mode]=G;store.set('crowd-game3',S)}}
 function result(){
-  const o=G.phase==='over',n=G.dice.length,win=n===G.n;for(const k of['tray','next','toks','acts','msg','rack'])$(k).hidden=o;$('res').hidden=!o;if(!o)return;
+  const o=G.phase==='over',n=G.dice.length,win=n===G.n;for(const k of['tray','next','toks','acts','msg','rack'])$(k).hidden=o;$('res').hidden=!o;$('demo').hidden=!demo;if(demo)$('acts').hidden=true;if(!o)return;
   $('res').className=win?'win':'';$('rt').textContent=win?'Perfect game!':'Game over';
   $('big').innerHTML=`${n}<small> / ${G.n}</small>`;
   $('pips').innerHTML=G.dice.map(d=>d.v).sort().map(v=>`<i class="on">${face(v)}</i>`).join('')+'<i></i>'.repeat(G.n-n);
@@ -2147,7 +2146,7 @@ function tap(id,h){
   if(id){sel=sel===id?null:id;note=sel?.[0]==='t'?`Tap a white die to use ${nm(G.toks[+id.slice(1)])}.`:'';return}
   if(sel?.[0]==='d'){drop(sel,h);sel=null}}
 document.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button||!G)return;const el=e.target.closest('#board [data-d],#tray [data-d],[data-t],#board [data-c],#tray');if(!el)return;
+  if(!e.isPrimary||e.button||!G||demo)return;const el=e.target.closest('#board [data-d],#tray [data-d],[data-t],#board [data-c],#tray');if(!el)return;
   const id=el.dataset.d!==undefined?'d'+el.dataset.d:el.dataset.t!==undefined?'t'+el.dataset.t:null;
   drag={id,x:e.clientX,y:e.clientY,g:null,p:e.pointerId};if(el.hasPointerCapture?.(e.pointerId))el.releasePointerCapture(e.pointerId)});
 addEventListener('pointermove',e=>{
@@ -2162,13 +2161,13 @@ const lift=e=>{
   if(d.g){sel=null;sure='';drop(d.id,h)}else if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)tap(d.id,h);else return;draw()};
 addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 document.addEventListener('click',e=>{ // keyboard and assistive tech only
-  if(e.detail)return;const el=e.target.closest('[data-d],[data-t],[data-c]');if(!el)return;const s=el.dataset;
+  if(e.detail||demo)return;const el=e.target.closest('[data-d],[data-t],[data-c]');if(!el)return;const s=el.dataset;
   tap(s.d!==undefined?'d'+s.d:s.t!==undefined?'t'+s.t:null,{d:s.d,c:s.c??el.closest('[data-c]')?.dataset.c,tray:false});draw();
   document.querySelector(s.d!==undefined?`[data-d="${s.d}"]`:s.t!==undefined?`[data-t="${s.t}"]`:`[data-c="${s.c}"]`)?.focus()});
-$('daily').onclick=()=>show('daily');$('more').onclick=()=>$('roll').click();$('again').onclick=()=>fresh('daily',true);
+$('daily').onclick=()=>{show('daily');scrollTo(0,0)};$('more').onclick=()=>$('roll').click();$('again').onclick=()=>fresh('daily',true);
 $('cres').onclick=async()=>{const n=G.dice.length,t=`Ice Pack, ${nice(G.day)}: froze ${n} of ${G.n}\n${'🟦'.repeat(n)}${'⬜'.repeat(G.n-n)}\n${G.round} round${G.round===1?'':'s'}, ${T(G.toks.length)} left${G.hints?`, ${G.hints} hint${G.hints===1?'':'s'}`:''}\nhttps://glifgog.github.io/ice-pack/`;if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return} // phones open the share menu; otherwise copy
   try{await navigator.clipboard.writeText(t);$('cres').textContent='Copied'}catch{$('cres').textContent='Copy blocked'}setTimeout(()=>$('cres').textContent='Share results',1500)};
-$('roll').onclick=()=>{if(G.mode==='daily'){show('practice');return}if(G.phase!=='over'&&(G.round>1||G.hist.length)&&sure!=='new'){sure='new';note='This ends your current game. Tap Sure? to start again.';draw();return}fresh('practice')};
+$('roll').onclick=()=>{leave();if(G.mode==='daily'){show('practice');return}if(G.phase!=='over'&&(G.round>1||G.hist.length)&&sure!=='new'){sure='new';note='This ends your current game. Tap Sure? to start again.';draw();return}fresh('practice')};
 $('end').onclick=()=>{if(play()){endRound();draw()}else settle()};
 $('undo').onclick=()=>{const h=G.hist.pop();if(h){h.forEach(([p,u],i)=>{G.dice[i].pos=p;G.dice[i].use=u});sel=null;note=sure='';draw()}};
 $('center').onclick=()=>{snap();center();draw()};
@@ -2189,15 +2188,17 @@ function solve(rolls){
     go.forEach(d=>{const j=[...free].find(j=>top.pos[j]===d.pos&&deg[j]===d.v);if(j!==undefined)set(d,j)});
     all.filter(d=>!d.ok).forEach(d=>set(d,[...free].find(j=>deg[j]===d.v)));
     ice=[...go,take].map(d=>({v:d.v,pos:d.pos}));return{roll,all,take}})}
+// The solution is drawn on the real board: each round is a stand-in game that can't be changed and is never saved.
 function step(){
-  const{roll,all,take}=steps[at],by=new Map(all.map(d=>[d.pos,d])),us=all.filter(d=>d.t);
-  $('sh').textContent=`Round ${at+1} of 10`;$('sr').innerHTML='<span>Roll</span>'+roll.map(v=>`<i role="img" aria-label="${v}">${face(v)}</i>`).join('');
-  $('sb').innerHTML=Array.from({length:W*W},(_,c)=>{const d=by.get(c);return`<div class="c">${d?`<span class="d ${d.fz?'fz':'ok'}${d===take?' take':''}">${face(d.v)}${d.t?`<span class="b">${nm(d.t)}</span>`:''}</span>`:''}</div>`}).join('');
-  $('sb').setAttribute('aria-label','Layout: '+all.map(d=>`${d.fz?'frozen ':''}${d.v} at row ${(d.pos/W|0)+1}, column ${d.pos%W+1}`).join('; '));
-  $('st').textContent=(us.length?`Use ${us.map(d=>`${nm(d.t)} on a ${d.was}`).join(' and ')}. `:'No tokens needed. ')+(at<9?`Then freeze the outlined ${take.v}.`:`Freeze the last ${take.v}, and all 10 dice are ice.`);
-  $('sp').disabled=!at;$('sn').disabled=at===9}
-$('see').onclick=()=>{steps=solve(G.rolls);if(!steps){$('see').textContent='These rolls have no 10-dice solution';return}at=0;step();$('sol').showModal()};
-$('sp').onclick=()=>{at--;step()};$('sn').onclick=()=>{at++;step()};$('sx').onclick=()=>$('sol').close();
+  const{roll,all,take}=steps[at],toks=SET[6].slice();steps.slice(0,at).forEach(x=>x.all.forEach(d=>{if(d.t)toks.splice(toks.indexOf(d.t),1)}));
+  const used=new Set(),us=all.filter(d=>d.t),pick=t=>{const i=toks.findIndex((x,i)=>x===t&&!used.has(i));used.add(i);return i};
+  sel=null;note=sure='';demo={take,text:`Round ${at+1} of 10. ${us.length?`Use ${us.map(d=>`${nm(d.t)} on a ${d.was}`).join(' and ')}, then freeze`:'No tokens needed. Freeze'} the ${at<9?`outlined ${take.v}.`:`last ${take.v} for a perfect 10.`}`};
+  G={...demoFrom,phase:'play',hist:[],toks,round:at+1,dice:all.map(d=>({v:d.fz?d.v:d.was,fz:!!d.fz,pos:d.pos,use:d.t?pick(d.t):-1,take:d===take}))};
+  $('sp').disabled=!at;$('sn').disabled=at===9;draw()}
+let demoFrom=null;
+const leave=()=>{if(demo){demo=null;G=demoFrom}};
+$('see').onclick=()=>{steps=solve(G.rolls);if(!steps){$('see').textContent='These rolls have no 10-dice solution';return}demoFrom=G;at=0;step();scrollTo(0,0)};
+$('sp').onclick=()=>{at--;step()};$('sn').onclick=()=>{at++;step()};$('sx').onclick=()=>{leave();draw();scrollTo(0,0)};
 $('hint').onclick=()=>$('hints').showModal();
 $('hints').onclick=e=>{const h=e.target.dataset.h;if(h===undefined)return;$('hints').close();if(!h)return;
   G.hints++;sure='';sel=null;
