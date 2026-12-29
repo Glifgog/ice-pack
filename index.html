@@ -1994,7 +1994,20 @@ function show(mode){ // switch games without losing either
 function next(){
   const w=G.dice.filter(d=>!d.fz).length,roll=G.rolls[G.round].slice(0,w).sort();
   G.dice=[...G.dice.filter(d=>d.fz),...roll.map(v=>({v,fz:false}))].map(d=>({pos:-1,...d,use:-1}));
-  G.round++;G.phase='play';G.hist=[];sel=null;note='';sure='';center();draw()}
+  G.round++;G.phase='play';G.hist=[];sel=null;note='';sure='';center();draw();tumble()}
+// Roll animation, for show only: the dice are already decided, and any touch or key ends it at once.
+let still=()=>{};
+function tumble(){
+  still();if(matchMedia('(prefers-reduced-motion:reduce)').matches||!document.body.animate)return;
+  const jobs=[...document.querySelectorAll('#tray .d')].map((el,i)=>{
+    const end=el.innerHTML,wait=i*35,len=520+i*20,side=i%2?1:-1;let f=0;
+    const spin=el.animate([{transform:`translate(${side*10}px,-26px) rotate(${side*-300}deg) scale(.8)`,opacity:.4},{transform:`translate(${side*-3}px,3px) rotate(${side*-70}deg) scale(1.06)`,opacity:1,offset:.6},{transform:`translateY(-6px) rotate(${side*12}deg)`,offset:.82},{transform:'none'}],{duration:len,delay:wait,easing:'ease-out',fill:'backwards'});
+    el.innerHTML=face(1+Math.floor(Math.random()*6));
+    const t=setInterval(()=>{f=f%6+1+Math.floor(Math.random()*4);el.innerHTML=face((f-1)%6+1)},75);
+    const stop=()=>{clearInterval(t);clearTimeout(z);spin.cancel();el.innerHTML=end},z=setTimeout(()=>{clearInterval(t);el.innerHTML=end},wait+len*.7);
+    return stop});
+  const all=still=()=>{jobs.forEach(f=>f());if(still===all)still=()=>{}};setTimeout(()=>{if(still===all)all()},1000)}
+addEventListener('pointerdown',()=>still(),true);addEventListener('keydown',()=>still(),true);
 const coming=()=>{const w=G.dice.filter(d=>!d.fz&&!d.lost).length-1;return G.phase==='over'||w<1||G.mode==='practice'&&!cfg.peek||!G.rolls[G.round]?[]:G.rolls[G.round].slice(0,w)};
 const snap=()=>{G.hist.push(G.dice.map(d=>[d.pos,d.use]));if(G.hist.length>200)G.hist.shift()};
 function put(i,cell){
@@ -2113,7 +2126,7 @@ $('end').onclick=()=>{if(play()){endRound();draw()}else settle()};
 $('undo').onclick=()=>{const h=G.hist.pop();if(h){h.forEach(([p,u],i)=>{G.dice[i].pos=p;G.dice[i].use=u});sel=null;note=sure='';draw()}};
 $('center').onclick=()=>{snap();center();draw()};
 $('clear').onclick=()=>{snap();G.dice.forEach(d=>{d.pos=-1;d.use=-1});sel=null;note=sure='';draw()};
-$('help').onclick=()=>$('rules').showModal();$('ok').onclick=()=>{$('rules').close();store.set('crowd-seen3',1)};
+$('help').onclick=()=>$('rules').showModal();$('ok').onclick=()=>{$('rules').close();if(!store.get('crowd-seen3',0)&&play()&&!G.hist.length)tumble();store.set('crowd-seen3',1)};
 $('hint').onclick=()=>$('hints').showModal();
 $('hints').onclick=e=>{const h=e.target.dataset.h;if(h===undefined)return;$('hints').close();if(!h)return;
   G.hints++;sure='';sel=null;
