@@ -57,7 +57,7 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 #tray{display:grid;grid-template-columns:repeat(5,42px);justify-content:center;gap:7px 14px;padding:10px 0 8px;user-select:none;-webkit-user-select:none}
 .s{width:42px;height:42px;border-radius:10px;border:2px dashed var(--line);opacity:.95}.s:has(.d){border:0}.s:empty{opacity:.35}
 #toks{display:flex;gap:8px;margin-bottom:10px}.t{flex:1;max-width:100px;padding:0;border-radius:22px;background:#ff5a1f;color:#0f1c4d;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none}.t.used{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);opacity:.75}.t.sel{outline-color:var(--ink)!important}
-#demo #sn,#demo #sp{flex:1.6;background:#ff5a1f;color:#0f1c4d;font-weight:800}.take{outline:4px solid #ff5a1f!important;outline-offset:0;z-index:1}.gh{opacity:.38;box-shadow:none}.demo #msg{min-height:46px}.demo #board .d{touch-action:pan-y}.row{display:flex;gap:8px}.row button{flex:1}#acts{gap:6px}#acts button{padding:0 2px}#acts #end.go{background:var(--ice);color:#0f1c4d;box-shadow:inset 0 0 0 3px #1292c9}#acts #end{flex:2;background:#ff5a1f;color:#0f1c4d;font-weight:800}
+#demo #sn,#demo #sp{flex:1.6;background:#ff5a1f;color:#0f1c4d;font-weight:800}.take{outline:4px solid #ff5a1f!important;outline-offset:0;z-index:1}.gh{opacity:.38;box-shadow:none}#sub .of{display:inline;font-size:inherit;font-weight:inherit}@media(max-width:350px){#sub .of{display:none}}.demo #board .d{touch-action:pan-y}.row{display:flex;gap:8px}.row button{flex:1}#acts{gap:6px}#acts button{padding:0 2px}#acts #end.go{background:var(--ice);color:#0f1c4d;box-shadow:inset 0 0 0 3px #1292c9}#acts #end{flex:2;background:#ff5a1f;color:#0f1c4d;font-weight:800}
 </style>
 <div id="tray" aria-label="Dice not placed yet"></div>
 <style>#next{display:flex;align-items:center;gap:4px;height:26px;margin-bottom:9px;font-size:14px;font-weight:500}#next span{margin-right:4px}#next{gap:3px}#next i{width:25px;height:25px;border-radius:6px;background:#8fa3b8;opacity:.45}#next i.in{background:#fff;opacity:1;box-shadow:0 1px 0 #0004}#next svg{display:block}</style>
@@ -2103,7 +2103,7 @@ function message(){
 function draw(){
   const at=new Map(G.dice.map((d,i)=>[d.pos,i]));
   const dl=G.mode==='daily',cur=dl&&G.day===today();
-  $('sub').textContent=demo?'Solution':dl?`${nice(G.day)}${G.again?' replay':''}`:'Practice';document.body.classList.toggle('demo',!!demo);$('daily').setAttribute('aria-pressed',dl);$('roll').setAttribute('aria-pressed',!dl);$('daily').disabled=cur;
+  $('sub').innerHTML=demo?`Solution<span class="of"> ${G.round}/10</span>`:dl?`${nice(G.day)}${G.again?' replay':''}`:'Practice';document.body.classList.toggle('demo',!!demo);$('daily').setAttribute('aria-pressed',dl);$('roll').setAttribute('aria-pressed',!dl);$('daily').disabled=cur;
   $('next').innerHTML=coming().length?'<span class="l">Next roll</span>'+coming().map((v,i)=>`<i role="img" class="${i<keeps()?'in':''}" aria-label="${v}${i<keeps()?'':', only if more white dice are right'}">${face(v)}</i>`).join(''):'';
   result();$('again').hidden=!(cur&&G.phase==='over');stats();
   const pk=G.phase==='choose';$('board').className=pk?`choosing ${G.step==='drop'?'dropping':'freezing'}${sel?' picked':''}`:G.phase==='over'?'done':'';const fv=pk&&sel&&G.step==='freeze'?val(G.dice[+sel.slice(1)]):demo?demo.take.v:0;
@@ -2192,7 +2192,7 @@ function solve(rolls){
 function step(){
   const{roll,all,take}=steps[at],toks=SET[6].slice();steps.slice(0,at).forEach(x=>x.all.forEach(d=>{if(d.t)toks.splice(toks.indexOf(d.t),1)}));
   const used=new Set(),us=all.filter(d=>d.t),pick=t=>{const i=toks.findIndex((x,i)=>x===t&&!used.has(i));used.add(i);return i};
-  sel=null;note=sure='';demo={take,text:`Round ${at+1} of 10. ${us.length?`Use ${us.map(d=>`${nm(d.t)} on a ${d.was}`).join(' and ')}, then freeze`:'No tokens needed. Freeze'} the ${at<9?`outlined ${take.v}.`:`last ${take.v} for a perfect 10.`}`};
+  sel=null;note=sure='';demo={take,text:`${us.length?`Use ${us.map(d=>`${nm(d.t)} on a ${d.was}`).join(' and ')}, then freeze`:'No tokens needed. Freeze'} the ${at<9?`outlined ${take.v}.`:`last ${take.v}.`}`};
   G={...demoFrom,phase:'play',hist:[],toks,round:at+1,dice:all.map(d=>({v:d.fz?d.v:d.was,fz:!!d.fz,pos:d.pos,use:d.t?pick(d.t):-1,take:d===take}))};
   $('sp').disabled=!at;$('sn').disabled=at===9;draw()}
 let demoFrom=null;
