@@ -29,9 +29,9 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 #res{margin:12px 0;padding:16px;border-radius:16px;background:var(--panel);text-align:center}#res.win{background:var(--ok);color:#0f1c4d}
 #res h2{margin:0;font-size:18px;font-weight:500}#big{font-weight:800;font-size:76px;line-height:1;margin:4px 0;color:light-dark(#0b6fa3,#7fdcf7)}#res.win #big{color:#0b5a8a}#big small{font-size:32px;color:inherit}
 #pips{display:flex;justify-content:center;gap:5px;margin:10px 0}#pips i{width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--line)}#pips i.on{background:var(--ice);box-shadow:0 0 0 1px #1292c9}#pips svg{display:block}
-#sum{margin:0 0 12px;font-size:15px}#res .row button{white-space:nowrap;padding:0 4px}#cres,#more{background:#ff5a1f;color:#0f1c4d;font-weight:800}
+#sum{margin:0 0 12px;font-size:15px}#res .row button{white-space:nowrap;padding:0 4px}#see{width:100%;margin-top:8px;background:var(--bg);color:var(--ink);font-weight:800}#cres,#more{background:#ff5a1f;color:#0f1c4d;font-weight:800}
 </style>
-<div id="res" hidden role="status"><h2 id="rt"></h2><div id="big"></div><div id="pips" aria-hidden="true"></div><p id="sum"></p><div class="row"><button id="cres">Share results</button><button id="more"></button></div></div>
+<div id="res" hidden role="status"><h2 id="rt"></h2><div id="big"></div><div id="pips" aria-hidden="true"></div><p id="sum"></p><div class="row"><button id="cres">Share results</button><button id="more"></button></div><button id="see">See a 10-dice solution</button></div>
 <style>
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:7px;background:var(--board);border-radius:16px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .c{aspect-ratio:1;border-radius:9px;background:var(--cell);border:0;padding:0;min-height:0;display:block;position:relative}
@@ -87,8 +87,10 @@ dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);max-
 <p><b>Frozen</b> counts the ice dice you have of each number.</p>
 <p id="nxr"><b>Next roll</b> shows what your white dice will be next round, so you can plan what to freeze. <b>Bright</b> dice are the ones you’d get if you ended the round now. <b>Gray</b> dice light up, left to right, as you get more white dice right.</p>
 <h3>Daily and practice</h3>
-<p>Everyone gets the same rolls in the <b>daily</b>, and freezing all 10 is always possible. Your first try counts. In <b>practice</b> the rolls are random, you can play as often as you like, and you can ask for hints.</p>
+<p>Everyone gets the same rolls in the <b>daily</b>, and freezing all 10 is always possible. Your first try counts. In <b>practice</b> the rolls are random, you can play as often as you like, and you can ask for hints. After either one, you can step through a 10-dice solution.</p>
 <button id="ok">Play</button></dialog>
+<dialog id="sol" aria-labelledby="sh"><style>#sol{padding:16px;max-height:96vh;overflow:auto}#sol .d{touch-action:auto}#sh{margin:0}#sr{display:flex;align-items:center;gap:4px;min-height:26px;margin:8px 0 10px;font-size:14px;font-weight:500}#sr span{margin-right:4px}#sr i{flex:0 1 25px;min-width:0;aspect-ratio:1;border-radius:6px;background:#fff;box-shadow:0 0 0 1.5px #0f1c4d59}#sr svg{display:block}#sb{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:7px;background:var(--board);border-radius:16px}#sb .take{outline:4px solid #ff5a1f;outline-offset:0;z-index:1}#st{min-height:46px;margin:10px 0 8px;font-size:16px;line-height:1.4}#sol .row button{margin-top:0}#sx{background:var(--bg);color:var(--ink)}</style>
+<h2 id="sh" tabindex="-1" autofocus style="outline:0"></h2><div id="sr"></div><div id="sb" role="img"></div><p id="st" role="status"></p><div class="row"><button id="sp">Back</button><button id="sn">Next</button></div><button id="sx">Close</button></dialog>
 <dialog id="hints"><h2>Hints</h2><button data-h="odd">Odd or even tokens?</button><button data-h="best">Can every die be right?</button><button data-h="sol">Show a perfect layout</button><button data-h="" style="background:var(--bg);color:var(--ink)">Close</button></dialog>
 <script>{
 const $=i=>document.getElementById(i),W=8;
@@ -1954,7 +1956,31 @@ const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMon
 const ord=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)},okd=k=>/^\d{4}-\d\d-\d\d$/.test(k);
 const nice=k=>new Date(ord(k)*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 function dayRolls(k){const i=((ord(k)-ord('2026-12-28'))%DAYS.length+DAYS.length)%DAYS.length,s=[...DAYS[i]].map(Number);let p=0;return Array.from({length:10},(_,r)=>s.slice(p,p+=10-r))}
-const rnd=()=>Array.from({length:10},()=>Array.from({length:10},()=>1+Math.floor(Math.random()*6)));
+// Practice rolls are random, and rolled again if they can't lead to 10.
+const rnd=()=>{let g;for(let k=0;k<12;k++){g=Array.from({length:10},()=>Array.from({length:10},()=>1+Math.floor(Math.random()*6)));if(solvePath(g.map((x,i)=>x.slice(0,10-i))))break}return g};
+// Find a 10-dice path through a game's rolls that uses the fewest tokens, or null if there isn't one.
+// Dice are kept as counts packed into one number, 4 bits for each face. The token index t is 12a+4b+2c+d for a +1s, b -1s, c +2s and d -2s.
+const F4=v=>1<<4*(v-1),packed=a=>a.reduce((s,v)=>s+F4(v),0),FITS=new Set(TAB.filter(l=>l[0].length===10).map(l=>packed([...l[0]].map(Number))));
+const KIND=[[12,1],[4,-1],[2,2],[1,-2]],CAN=(t,s)=>(t/12|0)<=(s/12|0)&&(t/4|0)%3<=(s/4|0)%3&&(t/2|0)%2<=(s/2|0)%2&&t%2<=s%2,COST=t=>(t/12|0)+(t/4|0)%3+(t/2|0)%2+t%2;
+function solvePath(rolls){
+  const BIG=2**24;let layer=new Map([[35,{c:0}]]);
+  for(let k=0;k<10;k++){
+    // every set of numbers this roll can become, by tokens used
+    const S=Array.from({length:36},()=>new Set());S[0].add(packed(rolls[k]));
+    for(let t=1;t<36;t++){const z=t%2?3:(t/2|0)%2?2:(t/4|0)%3?1:0,[w,by]=KIND[z];
+      for(const s of S[t-w]){const lo=s%BIG;for(let v=1;v<7;v++){const n=v+by;if(n>0&&n<7&&lo>>4*(v-1)&15)S[t].add(s-F4(v)+F4(n)*BIG)}}}
+    const E=S.map(x=>[...new Set([...x].map(s=>s%BIG+Math.floor(s/BIG)))]),opts=new Map(),nextL=new Map();
+    for(const[key,st]of layer){const F=Math.floor(key/36),s=key%36;
+      let o=opts.get(F);if(!o){o=[];for(let t=0;t<36;t++){let left=0;for(let v=1;v<7;v++)if((F>>4*(v-1)&15)<2)left|=1<<v;for(const m of E[t]){if(!left)break;if(FITS.has(F+m))for(let v=1;v<7;v++)if(left>>v&1&&m>>4*(v-1)&15){left&=~(1<<v);o.push([t,v,m])}}}opts.set(F,o)}
+      for(const[t,v,m]of o)if(CAN(t,s)){const c=st.c+1000*COST(t)+(10-k)*Math.abs(v-3.5),q=(F+F4(v))*36+s-t,old=nextL.get(q);if(!old||c<old.c)nextL.set(q,{c,from:st,t,v,m})}}
+    layer=nextL;if(!layer.size)return null}
+  let b=null;for(const s of layer.values())if(!b||s.c<b.c)b=s;
+  const out=[];for(;b.from;b=b.from)out.unshift(b);return out}
+// Which dice take the tokens so that the roll becomes the numbers in m.
+function spend(roll,t,m){
+  const ts=[...Array(t/12|0).fill(1),...Array((t/4|0)%3).fill(-1),...Array((t/2|0)%2).fill(2),...Array(t%2).fill(-2)],use=roll.map(()=>0);
+  const go=i=>{if(i===ts.length)return packed(roll.map((v,j)=>v+use[j]))===m;for(let j=0;j<roll.length;j++){const n=roll[j]+ts[i];if(use[j]||n<1||n>6)continue;use[j]=ts[i];if(go(i+1))return true;use[j]=0}return false};
+  return go(0)?use:null}
 // Fewest tokens that make every die right, with one example layout.
 function best(roll,frozen,toks){
   let level=[{v:roll,use:roll.map(()=>-1)}];
@@ -2100,7 +2126,7 @@ function result(){
   $('big').innerHTML=`${n}<small> / ${G.n}</small>`;
   $('pips').innerHTML=G.dice.map(d=>d.v).sort().map(v=>`<i class="on">${face(v)}</i>`).join('')+'<i></i>'.repeat(G.n-n);
   $('sum').textContent=`${n===1?'die':'dice'} frozen in ${G.round} round${G.round===1?'':'s'}, ${T(G.toks.length)} left${G.hints?`, ${G.hints} hint${G.hints===1?'':'s'} used`:''}.`;
-  $('cres').hidden=G.mode!=='daily'||G.again;$('more').textContent=G.mode==='daily'?'Play practice':'New game'}
+  $('cres').hidden=G.mode!=='daily'||G.again;$('see').textContent='See a 10-dice solution';$('more').textContent=G.mode==='daily'?'Play practice':'New game'}
 function stats(){
   const k=Object.keys(won).filter(okd).sort(),sc=k.map(x=>+won[x]);let run=0,d=ord(today());if(won[today()]===undefined)d--;
   const has=new Set(k.map(ord));while(has.has(d)){run++;d--}
@@ -2148,6 +2174,30 @@ $('undo').onclick=()=>{const h=G.hist.pop();if(h){h.forEach(([p,u],i)=>{G.dice[i
 $('center').onclick=()=>{snap();center();draw()};
 $('clear').onclick=()=>{snap();G.dice.forEach(d=>{d.pos=-1;d.use=-1});sel=null;note=sure='';draw()};
 $('help').onclick=()=>$('rules').showModal();$('ok').onclick=()=>{$('rules').close();if(!store.get('crowd-seen3',0)&&play()&&!G.hist.length)tumble();store.set('crowd-seen3',1)};
+let steps=[],at=0;
+// Lay out every round of a solution, turning each layout so the ice moves as little as possible.
+function solve(rolls){
+  let ice=[];const g=rolls.map((x,i)=>x.slice(0,10-i).sort()),path=solvePath(g);
+  return path&&path.map((m,k)=>{
+    const roll=g[k],use=spend(roll,m.t,m.m),dice=roll.map((v,i)=>({v:v+use[i],was:v,t:use[i]}));
+    const fz=m.v,take=dice.find(d=>d.v===fz&&!d.t)||dice.find(d=>d.v===fz),all=[...ice.map(d=>({...d,fz:true})),...dice];
+    const c=MAP.get(all.map(d=>d.v).sort().join('')).match(/../g).map(s=>[+s[0],+s[1]]),deg=c.map(a=>c.filter(b=>touch(a[0]*W+a[1],b[0]*W+b[1])).length);
+    let top=null;
+    for(let q=0;q<8;q++){let g=c.map(([y,x])=>q&1?[x,y]:[y,x]).map(([y,x])=>[q&2?-y:y,q&4?-x:x]);const y0=Math.min(...g.map(a=>a[0])),x0=Math.min(...g.map(a=>a[1])),h=Math.max(...g.map(a=>a[0]))-y0,w=Math.max(...g.map(a=>a[1]))-x0;
+      for(let y=0;y+h<W;y++)for(let x=0;x+w<W;x++){const pos=g.map(a=>(a[0]-y0+y)*W+a[1]-x0+x),kept=ice.filter(d=>pos.some((p,j)=>p===d.pos&&deg[j]===d.v)).length,off=Math.abs(y*2+h-7)+Math.abs(x*2+w-7),sc=kept*100-off;if(!top||sc>top.sc)top={sc,pos}}}
+    const free=new Set(top.pos.keys()),set=(d,j)=>{d.pos=top.pos[j];free.delete(j);d.ok=true},go=all.filter(d=>d.fz);
+    go.forEach(d=>{const j=[...free].find(j=>top.pos[j]===d.pos&&deg[j]===d.v);if(j!==undefined)set(d,j)});
+    all.filter(d=>!d.ok).forEach(d=>set(d,[...free].find(j=>deg[j]===d.v)));
+    ice=[...go,take].map(d=>({v:d.v,pos:d.pos}));return{roll,all,take}})}
+function step(){
+  const{roll,all,take}=steps[at],by=new Map(all.map(d=>[d.pos,d])),us=all.filter(d=>d.t);
+  $('sh').textContent=`Round ${at+1} of 10`;$('sr').innerHTML='<span>Roll</span>'+roll.map(v=>`<i role="img" aria-label="${v}">${face(v)}</i>`).join('');
+  $('sb').innerHTML=Array.from({length:W*W},(_,c)=>{const d=by.get(c);return`<div class="c">${d?`<span class="d ${d.fz?'fz':'ok'}${d===take?' take':''}">${face(d.v)}${d.t?`<span class="b">${nm(d.t)}</span>`:''}</span>`:''}</div>`}).join('');
+  $('sb').setAttribute('aria-label','Layout: '+all.map(d=>`${d.fz?'frozen ':''}${d.v} at row ${(d.pos/W|0)+1}, column ${d.pos%W+1}`).join('; '));
+  $('st').textContent=(us.length?`Use ${us.map(d=>`${nm(d.t)} on a ${d.was}`).join(' and ')}. `:'No tokens needed. ')+(at<9?`Then freeze the outlined ${take.v}.`:`Freeze the last ${take.v}, and all 10 dice are ice.`);
+  $('sp').disabled=!at;$('sn').disabled=at===9}
+$('see').onclick=()=>{steps=solve(G.rolls);if(!steps){$('see').textContent='These rolls have no 10-dice solution';return}at=0;step();$('sol').showModal()};
+$('sp').onclick=()=>{at--;step()};$('sn').onclick=()=>{at++;step()};$('sx').onclick=()=>$('sol').close();
 $('hint').onclick=()=>$('hints').showModal();
 $('hints').onclick=e=>{const h=e.target.dataset.h;if(h===undefined)return;$('hints').close();if(!h)return;
   G.hints++;sure='';sel=null;
