@@ -31,7 +31,7 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 #pips{display:flex;justify-content:center;gap:5px;margin:10px 0}#pips i{width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--line)}#pips i.on{background:var(--ice);box-shadow:0 0 0 1px #1292c9}#pips svg{display:block}
 #sum{margin:0 0 12px;font-size:15px}#res .row button{white-space:nowrap;padding:0 4px}#cres,#more{background:#ff5a1f;color:#0f1c4d;font-weight:800}
 </style>
-<div id="res" hidden role="status"><h2 id="rt"></h2><div id="big"></div><div id="pips" aria-hidden="true"></div><p id="sum"></p><div class="row"><button id="cres">Copy result</button><button id="more"></button></div></div>
+<div id="res" hidden role="status"><h2 id="rt"></h2><div id="big"></div><div id="pips" aria-hidden="true"></div><p id="sum"></p><div class="row"><button id="cres">Share results</button><button id="more"></button></div></div>
 <style>
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;padding:7px;background:var(--board);border-radius:16px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .c{aspect-ratio:1;border-radius:9px;background:var(--cell);border:0;padding:0;min-height:0;display:block;position:relative}
@@ -2120,7 +2120,8 @@ document.addEventListener('click',e=>{ // keyboard and assistive tech only
   tap(s.d!==undefined?'d'+s.d:s.t!==undefined?'t'+s.t:null,{d:s.d,c:s.c??el.closest('[data-c]')?.dataset.c,tray:false});draw();
   document.querySelector(s.d!==undefined?`[data-d="${s.d}"]`:s.t!==undefined?`[data-t="${s.t}"]`:`[data-c="${s.c}"]`)?.focus()});
 $('daily').onclick=()=>show('daily');$('more').onclick=()=>$('roll').click();$('again').onclick=()=>fresh('daily',true);
-$('cres').onclick=async()=>{const n=G.dice.length,t=`Ice Pack, ${nice(G.day)}: froze ${n} of ${G.n}\n${'🟦'.repeat(n)}${'⬜'.repeat(G.n-n)}\n${G.round} round${G.round===1?'':'s'}, ${T(G.toks.length)} left${G.hints?`, ${G.hints} hint${G.hints===1?'':'s'}`:''}`;try{await navigator.clipboard.writeText(t);$('cres').textContent='Copied'}catch{$('cres').textContent='Copy blocked'}setTimeout(()=>$('cres').textContent='Copy result',1500)};
+$('cres').onclick=async()=>{const n=G.dice.length,t=`Ice Pack, ${nice(G.day)}: froze ${n} of ${G.n}\n${'🟦'.repeat(n)}${'⬜'.repeat(G.n-n)}\n${G.round} round${G.round===1?'':'s'}, ${T(G.toks.length)} left${G.hints?`, ${G.hints} hint${G.hints===1?'':'s'}`:''}`;if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return} // phones open the share menu; otherwise copy
+  try{await navigator.clipboard.writeText(t);$('cres').textContent='Copied'}catch{$('cres').textContent='Copy blocked'}setTimeout(()=>$('cres').textContent='Share results',1500)};
 $('roll').onclick=()=>{if(G.mode==='daily'){show('practice');return}if(G.phase!=='over'&&(G.round>1||G.hist.length)&&sure!=='new'){sure='new';note='This ends your current game. Tap Sure? to start again.';draw();return}fresh('practice')};
 $('end').onclick=()=>{if(play()){endRound();draw()}else settle()};
 $('undo').onclick=()=>{const h=G.hist.pop();if(h){h.forEach(([p,u],i)=>{G.dice[i].pos=p;G.dice[i].use=u});sel=null;note=sure='';draw()}};
