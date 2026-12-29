@@ -60,7 +60,7 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 .row{display:flex;gap:8px}.row button{flex:1}#acts{gap:6px}#acts button{padding:0 2px}#acts #end.go{background:var(--ice);color:#0f1c4d;box-shadow:inset 0 0 0 3px #1292c9}#acts #end{flex:2;background:#ff5a1f;color:#0f1c4d;font-weight:800}
 </style>
 <div id="tray" aria-label="Dice not placed yet"></div>
-<style>#next{display:flex;align-items:center;gap:4px;height:26px;margin-bottom:9px;font-size:14px;font-weight:500}#next span{margin-right:4px}#next{gap:3px}#next i{opacity:.72;width:25px;height:25px;border-radius:6px;background:light-dark(#fff,#d9d4f2)}#next svg{display:block}</style>
+<style>#next{display:flex;align-items:center;gap:4px;height:26px;margin-bottom:9px;font-size:14px;font-weight:500}#next span{margin-right:4px}#next{gap:3px}#next i{width:25px;height:25px;border-radius:6px;background:#8fa3b8;opacity:.45}#next i.in{background:#fff;opacity:1;box-shadow:0 1px 0 #0004}#next svg{display:block}</style>
 
 <div id="toks" aria-label="Tokens"></div>
 <div id="rack" aria-label="Numbers frozen so far"></div>
@@ -85,7 +85,7 @@ dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);max-
 <p>Your other white dice are then rolled again. The game ends when you have no white dice left.</p>
 <h3>Below the tokens</h3>
 <p><b>Frozen</b> counts the ice dice you have of each number.</p>
-<p id="nxr"><b>Next roll</b> shows what your white dice will be next round, so you can plan what to freeze. Each die you lose removes one from the right.</p>
+<p id="nxr"><b>Next roll</b> shows what your white dice will be next round, so you can plan what to freeze. <b>Bright</b> dice are the ones you’d get if you ended the round now. <b>Gray</b> dice light up, left to right, as you get more white dice right.</p>
 <h3>Daily and practice</h3>
 <p>Everyone gets the same rolls in the <b>daily</b>, and freezing all 10 is always possible. Your first try counts. In <b>practice</b> the rolls are random, you can play as often as you like, and you can ask for hints.</p>
 <button id="ok">Play</button></dialog>
@@ -2027,6 +2027,8 @@ function tumble(){
 addEventListener('resize',()=>still());
 addEventListener('pointerdown',()=>still(),true);addEventListener('keydown',()=>still(),true);
 const coming=()=>{const w=G.dice.filter(d=>!d.fz&&!d.lost).length-1;return G.phase==='over'||w<1||G.mode==='practice'&&!cfg.peek||!G.rolls[G.round]?[]:G.rolls[G.round].slice(0,w)};
+// How many of the next dice you would get if the round ended now: every correct white die, less the one you freeze or lose.
+const keeps=()=>play()?G.dice.filter(d=>!d.fz&&right(d)).length-1:99;
 const snap=()=>{G.hist.push(G.dice.map(d=>[d.pos,d.use]));if(G.hist.length>200)G.hist.shift()};
 function put(i,cell){
   const d=G.dice[i];if(!play()||d.pos===cell)return;
@@ -2077,7 +2079,7 @@ function draw(){
   const at=new Map(G.dice.map((d,i)=>[d.pos,i]));
   const dl=G.mode==='daily',cur=dl&&G.day===today();
   $('sub').textContent=dl?`${nice(G.day)}${G.again?' replay':''}`:'Practice';$('daily').setAttribute('aria-pressed',dl);$('roll').setAttribute('aria-pressed',!dl);$('daily').disabled=cur;
-  $('next').innerHTML=coming().length?'<span class="l">Next roll</span>'+coming().map(v=>`<i role="img" aria-label="${v}">${face(v)}</i>`).join(''):'';
+  $('next').innerHTML=coming().length?'<span class="l">Next roll</span>'+coming().map((v,i)=>`<i role="img" class="${i<keeps()?'in':''}" aria-label="${v}${i<keeps()?'':', only if more white dice are right'}">${face(v)}</i>`).join(''):'';
   result();$('again').hidden=!(cur&&G.phase==='over');stats();
   const pk=G.phase==='choose';$('board').className=pk?`choosing ${G.step==='drop'?'dropping':'freezing'}${sel?' picked':''}`:G.phase==='over'?'done':'';const fv=pk&&sel&&G.step==='freeze'?val(G.dice[+sel.slice(1)]):0;
   $('board').innerHTML=Array.from({length:W*W},(_,c)=>at.has(c)?`<div class="c" data-c="${c}">${die(G.dice[at.get(c)],at.get(c))}</div>`:`<button class="c" data-c="${c}" tabindex="${sel?0:-1}" aria-label="Row ${(c/W|0)+1}, column ${c%W+1}, empty"></button>`).join('');
