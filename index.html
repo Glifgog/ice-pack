@@ -49,6 +49,11 @@ header button{padding:0 9px;font-size:14px}header button[aria-pressed=true]:disa
 </style>
 <div id="board" aria-label="Board"></div>
 <style>
+#stage{position:absolute;left:0;width:100%;overflow:clip;pointer-events:none;perspective:620px;z-index:5}#stage>*{position:absolute;left:0;top:0;width:var(--z);height:var(--z)}
+#stage>b{background:#0a1440;border-radius:24%}#stage>div{transform-style:preserve-3d}
+#stage i{position:absolute;inset:0;border-radius:15%;background:#fff;backface-visibility:hidden}#stage svg{display:block;width:100%}
+.f0{transform:translateZ(calc(var(--z)/2))}.f1{transform:rotateY(180deg) translateZ(calc(var(--z)/2))}#stage .f2,#stage .f3{background:#dfdbf0}#stage .f4,#stage .f5{background:#ccc7e4}
+.f2{transform:rotateY(90deg) translateZ(calc(var(--z)/2))}.f3{transform:rotateY(-90deg) translateZ(calc(var(--z)/2))}.f4{transform:rotateX(90deg) translateZ(calc(var(--z)/2))}.f5{transform:rotateX(-90deg) translateZ(calc(var(--z)/2))}
 #tray{display:grid;grid-template-columns:repeat(5,42px);justify-content:center;gap:7px 14px;padding:10px 0 8px;user-select:none;-webkit-user-select:none}
 .s{width:42px;height:42px;border-radius:10px;border:2px dashed var(--line);opacity:.95}.s:has(.d){border:0}.s:empty{opacity:.35}
 #toks{display:flex;gap:8px;margin-bottom:10px}.t{flex:1;max-width:100px;padding:0;border-radius:22px;background:#ff5a1f;color:#0f1c4d;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none}.t.used{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);opacity:.75}.t.sel{outline-color:var(--ink)!important}
@@ -1995,18 +2000,31 @@ function next(){
   const w=G.dice.filter(d=>!d.fz).length,roll=G.rolls[G.round].slice(0,w).sort();
   G.dice=[...G.dice.filter(d=>d.fz),...roll.map(v=>({v,fz:false}))].map(d=>({pos:-1,...d,use:-1}));
   G.round++;G.phase='play';G.hist=[];sel=null;note='';sure='';center();draw();tumble()}
-// Roll animation, for show only: the dice are already decided, and any touch or key ends it at once.
+// Roll animation, for show only: the numbers are already decided, and any touch or key ends it at once.
+// Each die is a cube that rolls without slipping to a clear spot on the board, then slides to its slot.
 let still=()=>{};
 function tumble(){
   still();if(matchMedia('(prefers-reduced-motion:reduce)').matches||!document.body.animate)return;
-  const jobs=[...document.querySelectorAll('#tray .d')].map((el,i)=>{
-    const end=el.innerHTML,wait=i*35,len=520+i*20,side=i%2?1:-1;let f=0;
-    const spin=el.animate([{transform:`translate(${side*10}px,-26px) rotate(${side*-300}deg) scale(.8)`,opacity:.4},{transform:`translate(${side*-3}px,3px) rotate(${side*-70}deg) scale(1.06)`,opacity:1,offset:.6},{transform:`translateY(-6px) rotate(${side*12}deg)`,offset:.82},{transform:'none'}],{duration:len,delay:wait,easing:'ease-out',fill:'backwards'});
-    el.innerHTML=face(1+Math.floor(Math.random()*6));
-    const t=setInterval(()=>{f=f%6+1+Math.floor(Math.random()*4);el.innerHTML=face((f-1)%6+1)},75);
-    const stop=()=>{clearInterval(t);clearTimeout(z);spin.cancel();el.innerHTML=end},z=setTimeout(()=>{clearInterval(t);el.innerHTML=end},wait+len*.7);
-    return stop});
-  const all=still=()=>{jobs.forEach(f=>f());if(still===all)still=()=>{}};setTimeout(()=>{if(still===all)all()},1000)}
+  const els=[...document.querySelectorAll('#tray .d')];if(!els.length)return;
+  const R=Math.random,B=$('board').getBoundingClientRect(),z=els[0].getBoundingClientRect().width,vw=document.documentElement.clientWidth;
+  let top=Math.max(B.top,0),bot=Math.min(B.bottom,innerHeight);if(bot-top<z*3.5){top=B.top;bot=B.bottom}
+  const st=document.createElement('div');st.id='stage';st.setAttribute('aria-hidden','true');
+  st.style.cssText=`top:${B.top+scrollY-z}px;height:${$('tray').getBoundingClientRect().bottom-B.top+z*1.5}px;--z:${z}px;perspective-origin:50% ${(top+bot)/2-B.top+z}px`;
+  const oy=B.top-z,taken=[...document.querySelectorAll('#board .d')].map(e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]});
+  const spot=()=>{let best=null,far=-1;for(let k=0;k<80;k++){const p=[B.left+z*.8+R()*(B.width-z*1.6),top+z*.8+R()*(bot-top-z*1.6)],m=Math.min(999,...taken.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])));if(m>far){far=m;best=p}if(m>z*1.5)break}taken.push(best);return best};
+  const side=R()<.5?1:-1,runs=[];let last=0;
+  els.forEach((el,i)=>{
+    const v=+el.dataset.v,[a,b]=[1,2,3].filter(x=>x!==v&&x!==7-v),o=[v,7-v,a,7-a,b,7-b];
+    const sh=document.createElement('b'),cu=document.createElement('div');cu.innerHTML=o.map((n,k)=>`<i class="f${k}">${face(n)}</i>`).join('');st.append(sh,cu);
+    const[x,y]=spot(),r=el.getBoundingClientRect(),tx=r.left+z/2,ty=r.top+z/2,an=(R()-.5)*.9,dx=side*Math.cos(an),dy=Math.sin(an);
+    const run=(side>0?x+z:vw-x+z)/Math.abs(dx),turn=(R()-.5)*70,wait=i*22+R()*60,roll=850+R()*200,go=1330+i*28,end=go+300;last=Math.max(last,end);
+    const K=[],H=[],at=(t,px,py,h,ang,tw)=>{const offset=t/end;K.push({offset,transform:`translate3d(${px-z/2}px,${py-oy-z/2}px,${h-z/2}px) rotate3d(${-dy},${dx},0,${ang}deg) rotateZ(${tw}deg)`});H.push({offset,transform:`translate(${px-z/2+3+h*.35}px,${py-oy-z/2+4+h*.5}px) rotate(${tw+ang*.12}deg)`,opacity:.3/(1+h/30)})};
+    for(let k=0;k<=30;k++){const u=k/30,rem=run*(1-u)**2.1,h=u<.62?Math.abs(Math.sin(u/.62*Math.PI*2.5))*46*(1-u/.62)**1.3:0;if(!k)at(0,x-dx*run,y-dy*run,h,-run/z*90,turn);at(wait+roll*u,x-dx*rem,y-dy*rem,h,-rem/z*90,turn)}
+    at(go,x,y,0,0,turn);for(let k=1;k<=8;k++){const u=k/8,e=u*u*(3-2*u);at(go+300*u,x+(tx-x)*e,y+(ty-y)*e,Math.sin(Math.PI*u)*18,0,turn*(1-e))}
+    runs.push(cu.animate(K,{duration:end,fill:'both'}),sh.animate(H,{duration:end,fill:'both'}));el.style.opacity=0});
+  document.body.append(st);
+  const all=still=()=>{clearTimeout(t);runs.forEach(a=>a.cancel());st.remove();els.forEach(e=>e.style.opacity='');if(still===all)still=()=>{}},t=setTimeout(all,last+30)}
+addEventListener('resize',()=>still());
 addEventListener('pointerdown',()=>still(),true);addEventListener('keydown',()=>still(),true);
 const coming=()=>{const w=G.dice.filter(d=>!d.fz&&!d.lost).length-1;return G.phase==='over'||w<1||G.mode==='practice'&&!cfg.peek||!G.rolls[G.round]?[]:G.rolls[G.round].slice(0,w)};
 const snap=()=>{G.hist.push(G.dice.map(d=>[d.pos,d.use]));if(G.hist.length>200)G.hist.shift()};
@@ -2047,7 +2065,7 @@ function over(){
   tally('finished');draw();scrollTo(0,0)}
 function die(d,i){
   const c=['d'];if(d.fz)c.push('fz');if(G.phase==='choose'){if(d.lost)c.push('lost');else{c.push('ok');if(d.can)c.push('pick')}}else if(G.phase==='over'||cfg.show&&right(d))c.push('ok');if(sel==='d'+i)c.push('sel');
-  return`<button class="${c.join(' ')}" data-d="${i}" aria-label="${d.fz?'Frozen die':'Die'} showing ${val(d)}${d.use>=0?`, ${nm(G.toks[d.use])} token`:''}${d.pos>=0?`, touching ${count(d)}`:''}${d.lost?', lost':''}">${face(val(d))}${d.use>=0?`<span class="b">${nm(G.toks[d.use])}</span>`:''}</button>`}
+  return`<button class="${c.join(' ')}" data-d="${i}" data-v="${val(d)}" aria-label="${d.fz?'Frozen die':'Die'} showing ${val(d)}${d.use>=0?`, ${nm(G.toks[d.use])} token`:''}${d.pos>=0?`, touching ${count(d)}`:''}${d.lost?', lost':''}">${face(val(d))}${d.use>=0?`<span class="b">${nm(G.toks[d.use])}</span>`:''}</button>`}
 function message(){
   if(note)return note;const n=G.dice.length;
   if(G.phase==='over')return n===G.n?`Perfect game! All ${n} dice frozen in ${G.round} rounds.`:`Game over. You froze ${n} of ${G.n} dice in ${G.round} round${G.round===1?'':'s'}.`;
